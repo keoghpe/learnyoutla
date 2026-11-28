@@ -32,8 +32,14 @@ If you don't have it, install [Adoptium Temurin](https://adoptium.net) or run
 `brew install openjdk`.
 
 ```bash
-cargo install --git <this repository> learnyoutla
+cargo install --locked --git <this repository> learnyoutla
 ```
+
+Or from a clone: `cargo install --locked --path .`
+
+Keep `--locked`. It makes cargo use the dependency versions in `Cargo.lock`,
+which build on Rust 1.80+. Without it, cargo picks the newest versions, and
+some of those need a much newer Rust.
 
 Then:
 

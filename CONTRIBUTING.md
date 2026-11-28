@@ -10,7 +10,11 @@ cargo test                       # unit tests, plus every challenge (needs Java 
 ```
 
 The minimum supported Rust version is 1.80. `Cargo.lock` is committed with
-dependency versions that build on it.
+dependency versions that build on it. `cargo build` and `cargo test` use the
+lock file automatically, but `cargo install` only does with `--locked`.
+
+Before running `cargo update`, check that the result still builds on 1.80.
+Cargo 1.80 doesn't choose versions to match `rust-version`.
 
 To try the CLI without touching your own progress, point it at a scratch home:
 
