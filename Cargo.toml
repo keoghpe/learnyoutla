@@ -1,0 +1,16 @@
+[package]
+name = "learnyoutla"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Learn TLA+ one challenge at a time, in your terminal. Inspired by learnyounode."
+license = "MIT"
+readme = "README.md"
+keywords = ["tla", "tlaplus", "formal-methods", "workshop", "learning"]
+categories = ["command-line-utilities", "development-tools"]
+include = ["src/**", "challenges/**", "build.rs", "README.md", "LICENSE", "CONTRIBUTING.md"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+toml = { version = "0.8.19", default-features = false, features = ["parse", "display"] }

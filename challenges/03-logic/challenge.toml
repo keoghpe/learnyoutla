@@ -1,0 +1,90 @@
+title = "Logic and quantifiers"
+part = "Part 1 · The math"
+module = "Logic"
+
+[[expr]]
+expr = "AllPositive({1, 2, 3})"
+equals = "TRUE"
+
+[[expr]]
+expr = "AllPositive({0, 1})"
+equals = "FALSE"
+
+[[expr]]
+expr = "AllPositive({})"
+equals = "TRUE"
+message = "Vacuous truth: every element of the empty set is positive, because there are none to check."
+
+[[expr]]
+expr = "HasEven({1, 3, 5})"
+equals = "FALSE"
+
+[[expr]]
+expr = "HasEven({1, 4})"
+equals = "TRUE"
+
+[[expr]]
+expr = "HasEven({})"
+equals = "FALSE"
+message = "There's no even element in the empty set, because there are no elements at all."
+
+[[expr]]
+expr = "Divides(3, 12)"
+equals = "TRUE"
+
+[[expr]]
+expr = "Divides(5, 12)"
+equals = "FALSE"
+
+[[expr]]
+expr = "Divides(1, 7)"
+equals = "TRUE"
+
+[[expr]]
+expr = "Divides(7, 7)"
+equals = "TRUE"
+
+[[expr]]
+expr = "Divides(4, 0)"
+equals = "TRUE"
+message = "Every number divides 0, because 4 * 0 = 0. Make sure your range for k includes 0."
+
+[[expr]]
+expr = "<<IsPrime(0), IsPrime(1), IsPrime(2), IsPrime(3), IsPrime(9), IsPrime(13)>>"
+equals = "<<FALSE, FALSE, TRUE, TRUE, FALSE, TRUE>>"
+message = "Values are for n = 0, 1, 2, 3, 9, 13. Primes are greater than 1."
+
+[[expr]]
+expr = "Primes(1..20)"
+equals = "{2, 3, 5, 7, 11, 13, 17, 19}"
+
+[[expr]]
+expr = "IsMax(5, {1, 5, 3})"
+equals = "TRUE"
+
+[[expr]]
+expr = "IsMax(3, {1, 5, 3})"
+equals = "FALSE"
+
+[[expr]]
+expr = "IsMax(7, {1, 5})"
+equals = "FALSE"
+message = "7 is bigger than everything in {1, 5}, but it isn't in the set, so it isn't the max."
+
+[[expr]]
+expr = "PairSumsTo({1, 2, 3}, 4)"
+equals = "TRUE"
+
+[[expr]]
+expr = "PairSumsTo({2, 3}, 4)"
+equals = "FALSE"
+message = "2 + 2 = 4, but the two elements must be different."
+
+[[expr]]
+expr = "PairSumsTo({}, 0)"
+equals = "FALSE"
+
+[[expr]]
+expr = "<<Xor(TRUE, TRUE), Xor(TRUE, FALSE), Xor(FALSE, TRUE), Xor(FALSE, FALSE)>>"
+equals = "<<FALSE, TRUE, TRUE, FALSE>>"
+message = "Values are for (TRUE, TRUE), (TRUE, FALSE), (FALSE, TRUE), (FALSE, FALSE)."

@@ -1,0 +1,53 @@
+title = "Hello, module"
+part = "Part 1 · The math"
+module = "Hello"
+
+[[expr]]
+expr = "Answer"
+equals = "42"
+
+[[expr]]
+expr = "Double(0)"
+equals = "0"
+
+[[expr]]
+expr = "Double(21)"
+equals = "42"
+
+[[expr]]
+expr = "Square(7)"
+equals = "49"
+
+[[expr]]
+expr = "Square(1)"
+equals = "1"
+
+[[expr]]
+expr = "IsEven(4)"
+equals = "TRUE"
+
+[[expr]]
+expr = "IsEven(7)"
+equals = "FALSE"
+
+[[expr]]
+expr = "IsEven(0)"
+equals = "TRUE"
+message = "Zero is even: 0 % 2 = 0."
+
+[[expr]]
+expr = "Max(3, 9)"
+equals = "9"
+
+[[expr]]
+expr = "Max(9, 3)"
+equals = "9"
+
+[[expr]]
+expr = "Max(5, 5)"
+equals = "5"
+
+[[expr]]
+expr = "Greeting"
+equals = "\"Hello, TLA+!\""
+message = "The string must match exactly, including the comma and the exclamation mark."
