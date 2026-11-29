@@ -75,3 +75,11 @@ minute.
 When it passes, you've modeled a real distributed protocol, found its
 classic bugs yourself, and proved (for this model size) that the fix works.
 Congratulations!
+
+## Background
+
+Raft was introduced by Diego Ongaro and John Ousterhout in *In Search of an
+Understandable Consensus Algorithm* (2014, https://raft.github.io/raft.pdf).
+The commit-rule bug is the scenario in that paper's Figure 8. Ongaro's PhD
+thesis includes a complete TLA+ spec of Raft. It's the natural next step
+after this simplified one.

@@ -71,3 +71,11 @@ to the puzzle.
 
 `verify` checks that your jugs follow the rules, that `TypeOK` holds, and
 that TLC can solve the puzzle with your spec.
+
+## Background
+
+Puzzles about measuring water with unmarked jugs are centuries old. This one
+became a TLA+ classic through Leslie Lamport's TLA+ Video Course
+(https://lamport.azurewebsites.net/video/videos.html), which also uses the
+trick of breaking an invariant to make TLC find the answer. His `DieHard.tla`
+is in https://github.com/tlaplus/Examples.

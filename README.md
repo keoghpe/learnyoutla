@@ -112,6 +112,30 @@ machine-readable (`-tool`) output. There are three kinds of check:
 
 PlusCal algorithms are translated automatically before grading.
 
+## Credits
+
+The format is borrowed from [learnyounode](https://github.com/workshopper/learnyounode)
+and the NodeSchool workshoppers.
+
+Many of the exercises are adapted from classic problems and from existing
+TLA+ teaching material. The specs and lessons here are written from scratch,
+but the ideas come from these sources:
+
+| Challenge | Based on |
+|---|---|
+| 06 · Your first behavior | The `HourClock` spec in Leslie Lamport's book [*Specifying Systems*](https://lamport.azurewebsites.net/tla/book.html) |
+| 08 · Nondeterminism | The water-jug puzzle from *Die Hard with a Vengeance* (1995), as a TLA+ exercise in Lamport's [TLA+ Video Course](https://lamport.azurewebsites.net/video/videos.html), including the trick of breaking an invariant to find the solution. Jug-measuring puzzles themselves are centuries old. |
+| 10, 13 · Interleaving, processes and labels | The classic lost-update race on a shared counter |
+| 11, 17 · Mutual exclusion and liveness | Peterson's algorithm (G. L. Peterson, *Myths About the Mutual Exclusion Problem*, 1981) |
+| 12 · PlusCal | Euclid's algorithm, a standard first example in Lamport's PlusCal material |
+| 14 · Bank transfers | The bank-transfer examples common in TLA+ teaching, such as Hillel Wayne's [*Learn TLA+*](https://learntla.com) |
+| 18 · An unreliable network | Stop-and-wait retransmission, a relative of the alternating bit protocol (Bartlett, Scantlebury and Wilkinson, 1969) |
+| 19 · Two-phase commit | Lamport's `TCommit` and `TwoPhase` specs from the TLA+ Video Course, and *Consensus on Transaction Commit* (Jim Gray and Leslie Lamport, 2006) |
+| 20 · Raft | The Raft paper, [*In Search of an Understandable Consensus Algorithm*](https://raft.github.io/raft.pdf) (Diego Ongaro and John Ousterhout, 2014), including its Figure 8 scenario, and the TLA+ spec in Ongaro's PhD thesis |
+
+More classic specs, including versions of several of these, are in the
+official [tlaplus/Examples](https://github.com/tlaplus/Examples) repository.
+
 ## Contributing
 
 Challenges are plain files: a README, a starter, a reference solution, hints,

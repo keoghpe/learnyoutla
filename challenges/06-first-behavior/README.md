@@ -108,3 +108,8 @@ Define:
 `verify` checks that your clock has exactly the states it should, that
 every step it takes follows the rules above, and that it can take every
 step the rules allow.
+
+## Background
+
+The clock is adapted from `HourClock`, the first example in Leslie Lamport's
+book *Specifying Systems* (free online: https://lamport.azurewebsites.net/tla/book.html).

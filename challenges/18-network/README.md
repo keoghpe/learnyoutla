@@ -82,3 +82,10 @@ In `Network.tla`, define:
 `verify` checks safety and liveness with two different inputs. It also
 checks that loss is possible, and runs your `Safety` against a receiver that
 delivers duplicates.
+
+## Background
+
+Stop-and-wait with sequence numbers is a close relative of the **alternating
+bit protocol** (Bartlett, Scantlebury and Wilkinson, 1969), which needs only
+one bit of sequence number. Modeling the network as a set of messages is the
+standard TLA+ approach, used in most of Lamport's distributed specs.

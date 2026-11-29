@@ -78,3 +78,9 @@ Keep the variables as they are: `bal`, `owner`, and the clerk variables
 `from`, `to` and `amt`. `verify` uses them to check your bank with 2 and 3
 clerks, to make sure money really does move and every clerk can finish, and
 to run your invariants against two broken banks.
+
+## Background
+
+Bank transfers are a favorite TLA+ teaching example. Hillel Wayne's
+*Learn TLA+* (https://learntla.com) is a good next read, and builds a similar
+wire-transfer spec in PlusCal.

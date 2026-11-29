@@ -53,3 +53,9 @@ In `MutexProps.tla`, define:
 
 They're short. The work is in making them exactly right: `verify` includes
 locks for 2 and 3 processes, so don't assume there are only two.
+
+## Background
+
+Peterson's algorithm was published by Gary L. Peterson in 1981, in
+*Myths About the Mutual Exclusion Problem*. It's one of the most studied
+algorithms in concurrency, and a favorite first target for model checkers.

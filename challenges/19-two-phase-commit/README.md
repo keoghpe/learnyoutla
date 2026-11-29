@@ -82,3 +82,10 @@ can leave prepared RMs waiting **forever**. Two-phase commit is a
 participants can't decide. Real systems fix this with timeouts and recovery,
 or with consensus protocols like Paxos and Raft, which is the next
 challenge.
+
+## Background
+
+This challenge follows Leslie Lamport's `TCommit` and `TwoPhase` specs from
+his TLA+ Video Course, and the paper *Consensus on Transaction Commit* by Jim
+Gray and Leslie Lamport (2006). The paper goes on to fix two-phase commit's
+blocking problem with Paxos.
