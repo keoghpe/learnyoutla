@@ -1,0 +1,64 @@
+title = "Break the spec: deadlock, livelock and starvation"
+part = "Part 4 · Liveness"
+module = "LiveProps"
+
+[[model]]
+name = "Both properties hold for Peterson's algorithm (correct)"
+spec = "LYT_FairPeterson"
+cfg = """
+CONSTANT Procs = {p1, p2}
+SPECIFICATION Spec
+PROPERTY SomeoneEnters
+PROPERTY EveryoneEnters
+"""
+check_deadlock = false
+expect = "ok"
+message = "Peterson's algorithm is starvation-free, so a property is too strict. Remember that a process is allowed to stay idle forever."
+
+[[model]]
+name = "SomeoneEnters catches a deadlock"
+spec = "LYT_DeadlockLock"
+cfg = """
+CONSTANT Procs = {p1, p2}
+SPECIFICATION Spec
+PROPERTY SomeoneEnters
+"""
+check_deadlock = false
+expect = "violation"
+message = "Both processes end up waiting forever. SomeoneEnters should be false then: someone is trying, but nobody ever gets in."
+
+[[model]]
+name = "SomeoneEnters catches a livelock"
+spec = "LYT_LivelockLock"
+cfg = """
+CONSTANT Procs = {p1, p2}
+SPECIFICATION Spec
+PROPERTY SomeoneEnters
+"""
+check_deadlock = false
+expect = "violation"
+message = "Both processes keep backing off. Is a process at \"flag\" or \"check\" counted as Trying?"
+
+[[model]]
+name = "SomeoneEnters holds for the greedy lock (somebody always gets in)"
+spec = "LYT_GreedyLock"
+cfg = """
+CONSTANT Procs = {p1, p2, p3}
+SPECIFICATION Spec
+PROPERTY SomeoneEnters
+"""
+check_deadlock = false
+expect = "ok"
+message = "With this lock, whenever someone's trying, someone (not necessarily the same process) gets in. SomeoneEnters is too strict."
+
+[[model]]
+name = "EveryoneEnters catches starvation, with 3 processes"
+spec = "LYT_GreedyLock"
+cfg = """
+CONSTANT Procs = {p1, p2, p3}
+SPECIFICATION Spec
+PROPERTY EveryoneEnters
+"""
+check_deadlock = false
+expect = "violation"
+message = "One process can wait forever while the others take turns. EveryoneEnters should say that every process that's trying eventually gets in."

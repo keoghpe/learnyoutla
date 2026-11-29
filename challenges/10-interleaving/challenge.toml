@@ -1,0 +1,98 @@
+title = "Interleaving and race conditions"
+part = "Part 2 · State machines"
+module = "Race"
+
+[[model]]
+name = "RacyNext satisfies TypeOK, in exactly 13 states"
+cfg = """
+CONSTANT Procs = {p1, p2}
+INIT Init
+NEXT RacyNext
+INVARIANT TypeOK
+"""
+expect = "ok"
+states = 13
+
+[[model]]
+name = "Correct catches the lost update in RacyNext"
+cfg = """
+CONSTANT Procs = {p1, p2}
+INIT Init
+NEXT RacyNext
+INVARIANT Correct
+"""
+expect = "invariant:Correct"
+message = "When both processes are done, x should equal Cardinality(Procs). TLC should find a schedule where it's 1."
+
+[[model]]
+name = "Every RacyNext step is a Read or Write step as described"
+spec = "LYT_RaceFwd"
+cfg = """
+CONSTANT Procs = {p1, p2}
+SPECIFICATION RacySpec
+PROPERTY RefRacy
+"""
+check_deadlock = false
+expect = "ok"
+message = "Your spec allows the last step above, but the README's version doesn't. Check its guard, and that it changes exactly the variables it should."
+
+[[model]]
+name = "RacyNext can take every Read and Write step described"
+spec = "LYT_RaceRef"
+cfg = """
+CONSTANT Procs = {p1, p2}
+SPECIFICATION RacySpec
+PROPERTY LearnerRacy
+"""
+check_deadlock = false
+expect = "ok"
+message = "The README's version can take the last step above, but your spec can't (or it can't start in the first state)."
+
+[[model]]
+name = "LockedNext satisfies TypeOK and Correct, in exactly 9 states"
+cfg = """
+CONSTANT Procs = {p1, p2}
+INIT Init
+NEXT LockedNext
+INVARIANT TypeOK
+INVARIANT Correct
+"""
+expect = "ok"
+states = 9
+
+[[model]]
+name = "LockedNext is still correct with 3 processes"
+cfg = """
+CONSTANT Procs = {p1, p2, p3}
+INIT Init
+NEXT LockedNext
+INVARIANT TypeOK
+INVARIANT Correct
+"""
+expect = "ok"
+states = 31
+
+[[model]]
+name = "Every LockedNext step is a locked Read or Write step as described"
+spec = "LYT_RaceFwd"
+cfg = """
+CONSTANT Procs = {p1, p2}
+SPECIFICATION LockedSpec
+PROPERTY RefLocked
+"""
+check_deadlock = false
+expect = "ok"
+message = "Your spec allows the last step above, but the README's version doesn't. Check its guard, and that it changes exactly the variables it should."
+
+[[model]]
+name = "LockedNext can take every locked step described"
+spec = "LYT_RaceRef"
+cfg = """
+CONSTANT Procs = {p1, p2}
+SPECIFICATION LockedSpec
+PROPERTY LearnerLocked
+"""
+check_deadlock = false
+expect = "ok"
+
+message = "The README's version can take the last step above, but your spec can't (or it can't start in the first state)."

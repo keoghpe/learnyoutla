@@ -23,6 +23,11 @@ pub struct Meta {
     /// Files the learner edits. Defaults to `<module>.tla`.
     #[serde(default)]
     pub files: Vec<String>,
+    /// Config for the expression checks. Only needed when the learner's
+    /// module declares CONSTANTS or VARIABLES: TLC only evaluates ASSUMEs
+    /// once every constant has a value and, if there are variables, it has
+    /// an INIT and NEXT to check. Defaults to an empty config.
+    pub expr_cfg: Option<String>,
     #[serde(default)]
     pub expr: Vec<ExprCheck>,
     #[serde(default)]
@@ -50,7 +55,8 @@ pub struct ModelCheck {
     pub spec: Option<String>,
     /// Contents of the TLC config file.
     pub cfg: String,
-    /// "ok", "invariant:<Name>", "deadlock", "temporal" or "violation" (any of the three).
+    /// "ok", "invariant:<Name>", "action:<Name>", "deadlock", "temporal",
+    /// "assert", or "violation" (any of them).
     pub expect: String,
     /// Exact number of distinct states TLC must find (only with expect = "ok").
     pub states: Option<u64>,
@@ -136,7 +142,9 @@ fn validate(id: &str, m: &Meta) -> Result<(), String> {
     }
     for c in &m.model {
         let e = c.expect.as_str();
-        let ok = matches!(e, "ok" | "deadlock" | "temporal" | "violation") || e.starts_with("invariant:");
+        let ok = matches!(e, "ok" | "deadlock" | "temporal" | "assert" | "violation")
+            || e.starts_with("invariant:")
+            || e.starts_with("action:");
         if !ok {
             return Err(format!("{}: model check `{}` has unknown expect = {:?}", id, c.name, e));
         }

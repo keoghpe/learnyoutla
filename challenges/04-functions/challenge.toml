@@ -1,0 +1,78 @@
+title = "Functions, records and tuples"
+part = "Part 1 · The math"
+module = "Funcs"
+
+[[expr]]
+expr = "SquareFn(1..3)[3]"
+equals = "9"
+
+[[expr]]
+expr = "DOMAIN SquareFn({2, 5})"
+equals = "{2, 5}"
+
+[[expr]]
+expr = "SquareFn(1..3)"
+equals = "<<1, 4, 9>>"
+message = "A function on 1..3 is the same value as a 3-tuple, so this is how TLC compares them."
+
+[[expr]]
+expr = "Range([x \\in {1, 2, 3} |-> x % 2])"
+equals = "{0, 1}"
+
+[[expr]]
+expr = "Range(<<>>)"
+equals = "{}"
+
+[[expr]]
+expr = "Increment([a |-> 1, b |-> 2], \"a\")"
+equals = "[a |-> 2, b |-> 2]"
+
+[[expr]]
+expr = "Increment(<<5, 5, 5>>, 2)"
+equals = "<<5, 6, 5>>"
+
+[[expr]]
+expr = "<<IsInjective(<<1, 2, 3>>), IsInjective(<<1, 2, 1>>), IsInjective(<<>>)>>"
+equals = "<<TRUE, FALSE, TRUE>>"
+message = "Values are for <<1, 2, 3>>, <<1, 2, 1>> and <<>>. The empty function is injective, vacuously."
+
+[[expr]]
+expr = "Injections(1..2, {\"x\", \"y\"})"
+equals = "{<<\"x\", \"y\">>, <<\"y\", \"x\">>}"
+
+[[expr]]
+holds = "\\A f \\in Injections(1..2, 1..3) : f[1] # f[2]"
+
+[[expr]]
+expr = "Injections(1..3, 1..2)"
+equals = "{}"
+message = "You can't map three keys to two values without a collision."
+
+[[expr]]
+expr = "Birthday([name |-> \"Ada\", age |-> 36])"
+equals = "[name |-> \"Ada\", age |-> 37]"
+
+[[expr]]
+expr = "Adults({[name |-> \"Ada\", age |-> 36], [name |-> \"Kit\", age |-> 9], [name |-> \"Lu\", age |-> 18]})"
+equals = "{[name |-> \"Ada\", age |-> 36], [name |-> \"Lu\", age |-> 18]}"
+message = "18 counts as an adult."
+
+[[expr]]
+expr = "Names({[name |-> \"Ada\", age |-> 36], [name |-> \"Kit\", age |-> 9]})"
+equals = "{\"Ada\", \"Kit\"}"
+
+[[expr]]
+expr = "Swap(<<\"left\", \"right\">>)"
+equals = "<<\"right\", \"left\">>"
+
+[[expr]]
+expr = "Reverse(<<1, 2, 3>>)"
+equals = "<<3, 2, 1>>"
+
+[[expr]]
+expr = "Reverse(<<\"a\">>)"
+equals = "<<\"a\">>"
+
+[[expr]]
+expr = "Reverse(<<>>)"
+equals = "<<>>"

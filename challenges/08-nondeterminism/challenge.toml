@@ -1,0 +1,44 @@
+title = "Nondeterminism: let TLC solve a puzzle"
+part = "Part 2 · State machines"
+module = "Jugs"
+
+[[model]]
+name = "TypeOK holds, in exactly 16 states"
+cfg = """
+INIT Init
+NEXT Next
+INVARIANT TypeOK
+"""
+expect = "ok"
+states = 16
+message = "If TypeOK fails, look at the trace: which step put too much water in a jug?"
+
+[[model]]
+name = "Every step your jugs take follows the rules"
+spec = "LYT_JugsFwd"
+cfg = """
+SPECIFICATION Spec
+PROPERTY RefSpec
+"""
+expect = "ok"
+message = "The last step above isn't one of the six moves the puzzle allows."
+
+[[model]]
+name = "Your jugs can make every move the rules allow"
+spec = "LYT_JugsRef"
+cfg = """
+SPECIFICATION Spec
+PROPERTY LearnerSpec
+"""
+expect = "ok"
+message = "The behavior above is legal in the puzzle, but your spec doesn't allow its last step (or its first state)."
+
+[[model]]
+name = "TLC solves the puzzle by breaking NotSolved"
+cfg = """
+INIT Init
+NEXT Next
+INVARIANT NotSolved
+"""
+expect = "invariant:NotSolved"
+message = "NotSolved should be false exactly when the big jug holds 4 gallons."

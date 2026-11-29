@@ -1,0 +1,66 @@
+title = "LET, CHOOSE and recursion"
+part = "Part 1 · The math"
+module = "Recursion"
+
+[[expr]]
+expr = "Max({3, 9, 4})"
+equals = "9"
+
+[[expr]]
+expr = "Max({7})"
+equals = "7"
+
+[[expr]]
+expr = "Min({3, 9, 4})"
+equals = "3"
+
+[[expr]]
+expr = "<<ISqrt(0), ISqrt(1), ISqrt(10), ISqrt(16), ISqrt(24)>>"
+equals = "<<0, 1, 3, 4, 4>>"
+message = "Values are for n = 0, 1, 10, 16, 24."
+
+[[expr]]
+expr = "Sum({1, 2, 3, 4})"
+equals = "10"
+
+[[expr]]
+expr = "Sum({})"
+equals = "0"
+
+[[expr]]
+expr = "Sum({5})"
+equals = "5"
+
+[[expr]]
+expr = "Factorial[0]"
+equals = "1"
+
+[[expr]]
+expr = "Factorial[5]"
+equals = "120"
+
+[[expr]]
+expr = "SeqSum(<<2, 2, 2>>)"
+equals = "6"
+message = "Sequences can repeat values: all three 2s count."
+
+[[expr]]
+expr = "SeqSum(<<>>)"
+equals = "0"
+
+[[expr]]
+expr = "<<Fib(0), Fib(1), Fib(2), Fib(3), Fib(10)>>"
+equals = "<<0, 1, 1, 2, 55>>"
+message = "Values are for n = 0, 1, 2, 3, 10."
+
+[[expr]]
+expr = "SortedSeq({3, 1, 2})"
+equals = "<<1, 2, 3>>"
+
+[[expr]]
+expr = "SortedSeq({})"
+equals = "<<>>"
+
+[[expr]]
+expr = "SortedSeq({10, 4, 7, 1})"
+equals = "<<1, 4, 7, 10>>"

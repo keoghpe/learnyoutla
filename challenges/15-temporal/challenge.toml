@@ -1,0 +1,72 @@
+title = "Temporal properties"
+part = "Part 4 · Liveness"
+module = "LightProps"
+
+[[model]]
+name = "All five properties hold for a correct traffic light"
+spec = "LYT_GoodLight"
+cfg = """
+SPECIFICATION Spec
+PROPERTY AlwaysValid
+PROPERTY EventuallyGreen
+PROPERTY InfinitelyOftenRed
+PROPERTY ButtonServed
+PROPERTY NoGreenToRed
+"""
+expect = "ok"
+message = "This light is correct, so one of your properties is too strict. The trace above is a behavior it should allow."
+
+[[model]]
+name = "EventuallyGreen catches a light that never turns green"
+spec = "LYT_StuckRed"
+cfg = """
+SPECIFICATION Spec
+PROPERTY EventuallyGreen
+"""
+check_deadlock = false
+expect = "violation"
+message = "EventuallyGreen should be false for a behavior that's red forever."
+
+[[model]]
+name = "InfinitelyOftenRed catches a light that gets stuck on green"
+spec = "LYT_StuckGreen"
+cfg = """
+SPECIFICATION Spec
+PROPERTY InfinitelyOftenRed
+"""
+check_deadlock = false
+expect = "violation"
+message = "Red must come back again and again: \"always, eventually\"."
+
+[[model]]
+name = "ButtonServed catches a light that never clears a press"
+spec = "LYT_IgnoresButton"
+cfg = """
+SPECIFICATION Spec
+PROPERTY ButtonServed
+"""
+check_deadlock = false
+expect = "violation"
+message = "Whenever button is TRUE, it must eventually become FALSE. That's a \"leads to\" (~>)."
+
+[[model]]
+name = "NoGreenToRed catches a light that skips yellow"
+spec = "LYT_SkipsYellow"
+cfg = """
+SPECIFICATION Spec
+PROPERTY NoGreenToRed
+"""
+check_deadlock = false
+expect = "violation"
+message = "This is about steps, not states: [][A]_light, where A relates light and light'."
+
+[[model]]
+name = "AlwaysValid catches a light that turns blue"
+spec = "LYT_Blue"
+cfg = """
+SPECIFICATION Spec
+PROPERTY AlwaysValid
+"""
+check_deadlock = false
+expect = "violation"
+message = "AlwaysValid should be [] applied to a TypeOK-style formula."

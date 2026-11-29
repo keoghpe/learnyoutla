@@ -13,6 +13,9 @@ The minimum supported Rust version is 1.80. `Cargo.lock` is committed with
 dependency versions that build on it. `cargo build` and `cargo test` use the
 lock file automatically, but `cargo install` only does with `--locked`.
 
+The full `dev check` takes a few minutes (the Raft capstone alone takes about
+a minute), so `cargo test` does too when Java and the jar are available.
+
 Before running `cargo update`, check that the result still builds on 1.80.
 Cargo 1.80 doesn't choose versions to match `rust-version`.
 
@@ -47,7 +50,10 @@ Everything is embedded into the binary at build time.
 title = "Functions and records"
 part = "Part 1 · The math"
 module = "Funcs"              # learner edits Funcs.tla
-# files = ["Funcs.tla", "Funcs.cfg"]   # optional; defaults to [<module>.tla]
+# files = ["Funcs.tla", "Other.tla"]   # optional; defaults to [<module>.tla]
+# expr_cfg = "CONSTANT N = 1\nSPECIFICATION Spec"   # needed for [[expr]] checks
+#   when the module declares CONSTANTS or VARIABLES: TLC only evaluates ASSUMEs
+#   once every constant has a value and there's a spec to check
 
 # Expression checks: evaluated against the learner's module.
 [[expr]]
@@ -67,12 +73,51 @@ INIT Init
 NEXT Next
 INVARIANT InRange
 """
-expect = "ok"                 # ok | invariant:<Name> | deadlock | temporal | violation
+expect = "ok"                 # ok | invariant:<Name> | action:<Name> | deadlock
+                              # | temporal | assert | violation (any of them)
 states = 12                   # optional: exact distinct state count (with "ok")
 check_deadlock = true         # optional, default true
 timeout_secs = 120            # optional
 message = "..."               # optional
 ```
+
+`action:<Name>` is a violated `[][A]_v` listed under `PROPERTY`. A violated
+`[]P` under `PROPERTY` is reported by TLC as an invariant violation, so for
+temporal checks with a single property, `violation` is the simplest expect.
+Turn `check_deadlock` off for checks against fixtures, or a deadlocking
+fixture will count as a "violation" whatever the learner wrote.
+
+Files other than the learner files in `starter/` (such as a `.cfg` for
+`learnyoutla run`) are copied to the learner's folder but not graded.
+
+### PlusCal
+
+If a learner file contains `--algorithm`, the grader translates a copy of it
+before running any checks, and `run` does the same. `learnyoutla translate`
+translates the learner's own file in place. Fixtures are never translated, so
+write them in plain TLA+.
+
+### Refinement checks
+
+To pin down exactly what a learner's spec does (not just how many states it
+has), put a reference spec in `fixtures/` with the same variables, and check
+both directions:
+
+- a fixture that `EXTENDS` the learner module and defines
+  `RefSpec == (INSTANCE LYT_Ref)!Spec`, checked with `SPECIFICATION Spec`
+  and `PROPERTY RefSpec`: every learner step is legal;
+- the reference itself, defining `LearnerSpec == (INSTANCE Learner)!Spec`,
+  checked with `SPECIFICATION Spec` and `PROPERTY LearnerSpec`: every legal
+  step is allowed.
+
+Name fixture modules `LYT_*`. Trace steps from those modules are shown as
+"(reference spec)" instead of a confusing line number.
+
+Constants that are sequences can't be written in a config file. Define an
+operator in a fixture and substitute it: `CONSTANT Input <- LYT_Input`.
+
+Fixtures can also state reachability, as an invariant or action property
+that's expected to be violated, such as `LYT_NothingCommitted == committed = {}`.
 
 ### Break-the-spec challenges
 

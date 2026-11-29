@@ -51,6 +51,19 @@ pub fn grade(ch: &Challenge, learner_dir: &Path, tools: &Tools) -> Result<Graded
         write_file(&work.path().join(name), content)?;
     }
 
+    // PlusCal: translate the copies, so the learner's files stay as they are.
+    for f in ch.learner_files().iter().filter(|f| f.ends_with(".tla")) {
+        let src = fs::read_to_string(work.path().join(f)).unwrap_or_default();
+        if tlc::has_pluscal(&src) {
+            if let Err(why) = tlc::translate_pluscal(tools, work.path(), f)? {
+                return Ok(Graded::Fatal(format!(
+                    "The PlusCal translator couldn't translate {}:\n\n{}",
+                    f, why
+                )));
+            }
+        }
+    }
+
     let mut results = Vec::new();
 
     if !ch.meta.expr.is_empty() {
@@ -61,7 +74,11 @@ pub fn grade(ch: &Challenge, learner_dir: &Path, tools: &Tools) -> Result<Graded
     }
 
     for (i, m) in ch.meta.model.iter().enumerate() {
-        results.push(model_check(ch, m, i, work.path(), tools)?);
+        match model_check(ch, m, i, work.path(), tools)? {
+            Ok(r) => results.push(r),
+            // A parse error breaks every later check the same way.
+            Err(parse_error) => return Ok(Graded::Fatal(friendly_sany(&parse_error))),
+        }
     }
 
     Ok(Graded::Report(results))
@@ -202,10 +219,42 @@ fn friendly_sany(text: &str) -> String {
                 || l.starts_with("Module body starting"))
         })
         .collect();
-    format!(
-        "TLA+ couldn't parse your spec:\n\n{}",
-        tlc::squeeze_blank(&cleaned.join("\n"))
-    )
+    let body = dedupe_repeat(&tlc::squeeze_blank(&cleaned.join("\n")));
+    let mut msg = format!("TLA+ couldn't parse your spec:\n\n{}", body);
+    if body.contains("Unknown operator") {
+        msg.push_str(
+            "\n\nhint: TLA+ only lets you use a name after its definition. If an operator uses itself, \
+             declare it first with RECURSIVE, e.g. `RECURSIVE Sum(_)`.",
+        );
+    }
+    msg
+}
+
+/// SANY prints the same report once for every module that imports the
+/// broken one. Split the text into sections (each starting with a
+/// "Semantic errors:" or "***Parse Error***" line) and drop repeats.
+fn dedupe_repeat(s: &str) -> String {
+    let mut sections: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    for line in s.trim().lines() {
+        let t = line.trim_start();
+        if (t.starts_with("Semantic errors") || t.starts_with("***Parse Error***")) && !cur.trim().is_empty() {
+            sections.push(std::mem::take(&mut cur));
+        }
+        cur.push_str(line);
+        cur.push('\n');
+    }
+    if !cur.trim().is_empty() {
+        sections.push(cur);
+    }
+    let mut seen: Vec<String> = Vec::new();
+    for sec in sections {
+        let key = sec.trim().to_string();
+        if !seen.contains(&key) {
+            seen.push(key);
+        }
+    }
+    seen.join("\n\n")
 }
 
 fn explain_eval_error(text: &str) -> Option<&'static str> {
@@ -226,7 +275,7 @@ fn expr_checks(
     write_file(&dir.join(format!("{}.tla", LIB_MODULE)), LIB_SOURCE)?;
     write_file(&dir.join(format!("{}.tla", CHECK_MODULE)), &check_module_source(ch))?;
     let cfg = dir.join(format!("{}.cfg", CHECK_MODULE));
-    write_file(&cfg, "")?;
+    write_file(&cfg, ch.meta.expr_cfg.as_deref().unwrap_or(""))?;
 
     let raw = tlc::run_captured(
         tools,
@@ -325,7 +374,7 @@ fn model_check(
     index: usize,
     dir: &Path,
     tools: &Tools,
-) -> Result<CheckResult, String> {
+) -> Result<Result<CheckResult, String>, String> {
     let spec = m.spec.clone().unwrap_or_else(|| ch.meta.module.clone());
     let cfg = dir.join(format!("LYT_Model_{}.cfg", index + 1));
     write_file(&cfg, &m.cfg)?;
@@ -340,14 +389,27 @@ fn model_check(
         },
     )?;
     let outcome = tlc::parse(&raw.text).outcome(raw.timed_out);
+    if let Outcome::ParseError { text } = &outcome {
+        return Ok(Err(text.clone()));
+    }
 
     let expect = m.expect.as_str();
     let mut passed = match (&outcome, expect) {
         (Outcome::Ok { .. }, "ok") => true,
         (Outcome::Invariant { name, .. }, e) if e.strip_prefix("invariant:") == Some(name.as_str()) => true,
         (Outcome::Deadlock { .. }, "deadlock") => true,
-        (Outcome::Temporal { .. }, "temporal") => true,
-        (Outcome::Invariant { .. } | Outcome::Deadlock { .. } | Outcome::Temporal { .. }, "violation") => true,
+        (Outcome::Temporal { .. } | Outcome::InitialProperty { .. }, "temporal") => true,
+        (Outcome::ActionProperty { name, .. }, e) if e.strip_prefix("action:") == Some(name.as_str()) => true,
+        (Outcome::AssertFailed { .. }, "assert") => true,
+        (
+            Outcome::Invariant { .. }
+            | Outcome::Deadlock { .. }
+            | Outcome::Temporal { .. }
+            | Outcome::ActionProperty { .. }
+            | Outcome::InitialProperty { .. }
+            | Outcome::AssertFailed { .. },
+            "violation",
+        ) => true,
         _ => false,
     };
 
@@ -367,15 +429,20 @@ fn model_check(
             detail.push(format!("expected: {}", describe_expect(expect)));
             detail.extend(describe_outcome(&outcome));
         }
-        if let Some(msg) = &m.message {
-            detail.push(format!("hint: {}", msg));
+        // The check's hint is about the model's behavior, so it's only
+        // useful when TLC actually explored it.
+        let explored = !matches!(outcome, Outcome::OtherError { .. } | Outcome::Timeout | Outcome::AssumptionError { .. });
+        if explored {
+            if let Some(msg) = &m.message {
+                detail.push(format!("hint: {}", msg));
+            }
         }
     }
-    Ok(CheckResult {
+    Ok(Ok(CheckResult {
         label: m.name.clone(),
         passed,
         detail,
-    })
+    }))
 }
 
 fn describe_expect(e: &str) -> String {
@@ -384,9 +451,11 @@ fn describe_expect(e: &str) -> String {
         "deadlock" => "TLC finds a deadlock".into(),
         "temporal" => "TLC finds a temporal property violation".into(),
         "violation" => "TLC finds a bug".into(),
-        e => match e.strip_prefix("invariant:") {
-            Some(name) => format!("TLC finds a violation of invariant {}", name),
-            None => e.into(),
+        "assert" => "an assert fails".into(),
+        e => match (e.strip_prefix("invariant:"), e.strip_prefix("action:")) {
+            (Some(name), _) => format!("TLC finds a violation of invariant {}", name),
+            (_, Some(name)) => format!("TLC finds a step that violates {}", name),
+            _ => e.into(),
         },
     }
 }
@@ -410,6 +479,22 @@ pub fn describe_outcome(o: &Outcome) -> Vec<String> {
             v.push("but TLC found a behavior that violates a temporal property:".into());
             v.extend(render_trace(trace));
         }
+        Outcome::ActionProperty { name, trace } => {
+            if name.starts_with("line ") {
+                v.push("but TLC found a step that isn't allowed. It's the last step below:".into());
+            } else {
+                v.push(format!("but TLC found a step that violates {}. It's the last step below:", name));
+            }
+            v.extend(render_trace(trace));
+        }
+        Outcome::InitialProperty { state } => {
+            v.push("but this initial state isn't allowed:".into());
+            v.extend(state.iter().map(|l| format!("        {}", l)));
+        }
+        Outcome::AssertFailed { text, trace } => {
+            v.push(format!("but an assert failed ({}):", text));
+            v.extend(render_trace(trace));
+        }
         Outcome::AssumptionFalse { text } => v.push(format!("but an ASSUME is false: {}", text)),
         Outcome::AssumptionError { text, .. } => {
             v.push("but TLC failed evaluating an ASSUME:".into());
@@ -422,10 +507,31 @@ pub fn describe_outcome(o: &Outcome) -> Vec<String> {
         Outcome::OtherError { text } => {
             v.push("but TLC reported an error:".into());
             v.extend(text.lines().map(|l| format!("  {}", l)));
+            if let Some(why) = explain_tlc_error(text) {
+                v.push(format!("hint: {}", why));
+            }
         }
         Outcome::Timeout => v.push("but TLC didn't finish in time. Is the state space unbounded?".into()),
     }
     v
+}
+
+fn explain_tlc_error(text: &str) -> Option<&'static str> {
+    if text.contains("cannot be a constant") || text.contains("trivially false") {
+        Some("Init or Next is still a placeholder like FALSE. They need to mention the spec's variables.")
+    } else if text.contains("is not assigned a value by the configuration file") {
+        Some("The module declares a CONSTANT that the config doesn't give a value. Did you add a CONSTANT the challenge didn't ask for?")
+    } else if text.contains("was not assigned") || text.contains("not completely specified") || text.contains("is not defined") && text.contains("variable") {
+        Some("Some action doesn't say what happens to every variable. Add the missing ones with UNCHANGED.")
+    } else if text.contains("Attempted to apply") || text.contains("Attempted to check equality") || text.contains("Cannot cast") {
+        Some("A value has the wrong type somewhere, or a function is applied outside its domain. TypeOK helps find these.")
+    } else if text.contains("Tail of empty") || text.contains("Head of empty") || text.contains("empty sequence") {
+        Some("Head and Tail of an empty sequence are errors. Guard the action with a check that the sequence isn't empty.")
+    } else if text.contains("CHOOSE") {
+        Some("A CHOOSE found nothing that satisfies its condition.")
+    } else {
+        None
+    }
 }
 
 pub fn render_trace(trace: &[TraceStep]) -> Vec<String> {
@@ -442,6 +548,14 @@ pub fn render_trace(trace: &[TraceStep]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dedupes_repeated_reports() {
+        let one = "Semantic errors:\n\n*** Errors: 1\n\nUnknown operator: `Sum'.";
+        let three = format!("{}\n\n{}\n\n{}\n", one, one, one);
+        assert_eq!(dedupe_repeat(&three), one);
+        assert_eq!(dedupe_repeat("a\nb\nc"), "a\nb\nc");
+    }
 
     #[test]
     fn parses_printed_lines() {

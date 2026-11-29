@@ -1,0 +1,70 @@
+title = "Reading counterexamples"
+part = "Part 2 · State machines"
+module = "Buffer"
+
+[[model]]
+name = "Items come out in order, and none go missing (FIFO)"
+spec = "LYT_BufferChecks"
+cfg = """
+INIT Init
+NEXT Next
+INVARIANT LYT_FIFO
+"""
+check_deadlock = false
+expect = "ok"
+message = "Look at `buf` and `produced` in the last state. Where did the newest item go?"
+
+[[model]]
+name = "The buffer never holds more than Capacity items"
+spec = "LYT_BufferChecks"
+cfg = """
+INIT Init
+NEXT Next
+INVARIANT LYT_Bounded
+"""
+check_deadlock = false
+expect = "ok"
+message = "Count the items in `buf` in the last state, and compare with Put's guard."
+
+[[model]]
+name = "No deadlock, in exactly 41 states"
+cfg = """
+INIT Init
+NEXT Next
+"""
+expect = "ok"
+states = 41
+message = "TLC stops in a state where no action can happen. Has the system finished, or is it stuck?"
+
+[[model]]
+name = "Your buffer does only what a correct buffer does"
+spec = "LYT_BufferChecks"
+cfg = """
+SPECIFICATION Spec
+PROPERTY RefSpec
+"""
+check_deadlock = false
+expect = "ok"
+message = "Your spec allows a step that a correct buffer can't take. It's the last step above."
+
+[[model]]
+name = "Your buffer can still do everything a correct buffer does"
+spec = "LYT_BufferRef"
+cfg = """
+SPECIFICATION Spec
+PROPERTY LearnerSpec
+"""
+check_deadlock = false
+expect = "ok"
+message = "A correct buffer can take the last step above, but yours can't. Did a fix remove too much?"
+
+[[model]]
+name = "Done can only happen once all the work is finished"
+spec = "LYT_BufferChecks"
+cfg = """
+INIT Init
+NEXT Next
+PROPERTY LYT_NoEarlyDone
+"""
+expect = "ok"
+message = "A Done step that can happen early hides real deadlocks. Guard it with the condition that every item has been consumed."

@@ -1,0 +1,61 @@
+title = "Processes, labels and atomicity"
+part = "Part 3 · PlusCal"
+module = "Counter"
+files = ["Counter.tla", "AtomicCounter.tla"]
+expr_cfg = """
+CONSTANTS N = 1
+Iters = 1
+SPECIFICATION Spec
+"""
+
+[[model]]
+name = "Counter.tla: two workers, two increments each (201 states)"
+cfg = """
+CONSTANTS N = 2
+Iters = 2
+SPECIFICATION Spec
+"""
+expect = "ok"
+states = 201
+message = "Use three labels: Loop on the while, Read for `tmp := x`, and Write for `x := tmp + 1` and `i := i + 1`."
+
+[[model]]
+name = "Counter.tla: Correct catches the lost update"
+cfg = """
+CONSTANTS N = 2
+Iters = 2
+SPECIFICATION Spec
+INVARIANT Correct
+"""
+expect = "invariant:Correct"
+message = "When every worker is Done, x should be N * Iters. TLC should find a schedule where it isn't."
+
+[[expr]]
+expr = "MinFinal"
+equals = "2"
+message = "Find it with TLC: write an invariant like `AllDone => x >= k` with N = 2 and Iters = 3, and find the largest k for which it holds."
+
+[[model]]
+name = "AtomicCounter.tla: two workers, two increments each, always correct (36 states)"
+spec = "AtomicCounter"
+cfg = """
+CONSTANTS N = 2
+Iters = 2
+SPECIFICATION Spec
+INVARIANT Correct
+"""
+expect = "ok"
+states = 36
+message = "Use two labels: Loop on the while, and Incr for `x := x + 1` and `i := i + 1` together."
+
+[[model]]
+name = "AtomicCounter.tla: three workers, always correct (64 states)"
+spec = "AtomicCounter"
+cfg = """
+CONSTANTS N = 3
+Iters = 1
+SPECIFICATION Spec
+INVARIANT Correct
+"""
+expect = "ok"
+states = 64

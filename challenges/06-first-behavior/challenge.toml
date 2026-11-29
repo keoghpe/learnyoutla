@@ -1,0 +1,33 @@
+title = "Your first behavior"
+part = "Part 2 · State machines"
+module = "Clock"
+
+[[model]]
+name = "Your clock reaches exactly the 48 possible states"
+cfg = """
+INIT Init
+NEXT Next
+"""
+expect = "ok"
+states = 48
+message = "12 hours x 2 periods x 2 alarm settings = 48. Run `learnyoutla run` to see what TLC finds."
+
+[[model]]
+name = "Every step your clock takes follows the rules"
+spec = "LYT_ClockFwd"
+cfg = """
+SPECIFICATION Spec
+PROPERTY RefSpec
+"""
+expect = "ok"
+message = "Compare your Init, Tick and Toggle with the rules in the README. Did you leave a variable out?"
+
+[[model]]
+name = "Your clock can take every step the rules allow"
+spec = "LYT_ClockRef"
+cfg = """
+SPECIFICATION Spec
+PROPERTY LearnerSpec
+"""
+expect = "ok"
+message = "The behavior above follows the README's rules, but your spec doesn't allow its last step (or its first state)."

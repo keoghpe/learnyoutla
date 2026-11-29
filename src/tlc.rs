@@ -306,6 +306,42 @@ pub fn run_captured(tools: &Tools, run: &TlcRun) -> Result<RawOutput, String> {
     Ok(RawOutput { text, timed_out })
 }
 
+/// Does this file contain a PlusCal algorithm?
+pub fn has_pluscal(src: &str) -> bool {
+    src.contains("--algorithm") || src.contains("--fair algorithm")
+}
+
+/// Runs the PlusCal translator on `dir/file` in place. On failure, returns
+/// the translator's explanation.
+pub fn translate_pluscal(tools: &Tools, dir: &Path, file: &str) -> Result<Result<(), String>, String> {
+    let out = Command::new(&tools.java)
+        .current_dir(dir)
+        .arg("-cp")
+        .arg(&tools.jar)
+        .arg("pcal.trans")
+        .arg("-nocfg")
+        .arg(file)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| format!("couldn't start Java: {}", e))?;
+    let stem = file.strip_suffix(".tla").unwrap_or(file);
+    let _ = std::fs::remove_file(dir.join(format!("{}.old", stem)));
+    if out.status.success() {
+        return Ok(Ok(()));
+    }
+    let mut text = String::from_utf8_lossy(&out.stdout).to_string();
+    text.push_str(&String::from_utf8_lossy(&out.stderr));
+    let lines: Vec<&str> = text
+        .lines()
+        .filter(|l| {
+            let t = l.trim();
+            !(t.starts_with("pcal.trans Version") || t.starts_with("Unrecoverable error") || t.is_empty())
+        })
+        .map(|l| l.trim_start_matches(" -- "))
+        .collect();
+    Ok(Err(lines.join("\n")))
+}
+
 /// Runs TLC with its normal, human-oriented output going straight to the
 /// terminal. Used by `learnyoutla run`.
 pub fn run_interactive(tools: &Tools, run: &TlcRun, file: &Path, extra: &[String]) -> Result<bool, String> {
@@ -326,7 +362,10 @@ pub mod code {
     pub const ASSUMPTION_FALSE: u32 = 2104;
     pub const ASSUMPTION_ERROR: u32 = 2105;
     pub const INVARIANT_VIOLATED: u32 = 2110;
+    pub const INITIAL_PROPERTY_VIOLATED: u32 = 2108;
+    pub const ACTION_PROPERTY_VIOLATED: u32 = 2112;
     pub const DEADLOCK: u32 = 2114;
+    pub const ASSERT_FAILED: u32 = 2132;
     pub const TEMPORAL_VIOLATED: u32 = 2116;
     pub const BACK_TO_STATE: u32 = 2122;
     pub const SUCCESS: u32 = 2193;
@@ -396,7 +435,7 @@ pub fn parse(output: &str) -> Parsed {
 
 #[derive(Debug, Clone)]
 pub struct TraceStep {
-    /// e.g. "Initial predicate", "Next (line 5)", "Stuttering"
+    /// e.g. "Initial predicate", "Next (A.tla line 5)", "Stuttering"
     pub action: String,
     pub assignments: Vec<String>,
 }
@@ -407,6 +446,12 @@ pub enum Outcome {
     Invariant { name: String, trace: Vec<TraceStep> },
     Deadlock { trace: Vec<TraceStep> },
     Temporal { trace: Vec<TraceStep> },
+    /// A `[][A]_v` property listed under PROPERTY was violated.
+    ActionProperty { name: String, trace: Vec<TraceStep> },
+    /// A property under PROPERTY is false in an initial state.
+    InitialProperty { state: Vec<String> },
+    /// `Assert(FALSE, msg)` was evaluated (PlusCal's `assert`).
+    AssertFailed { text: String, trace: Vec<TraceStep> },
     AssumptionFalse { text: String },
     AssumptionError { line: Option<u32>, module: Option<String>, text: String },
     ParseError { text: String },
@@ -474,10 +519,30 @@ impl Parsed {
                     action: "Stuttering (nothing changes, forever)".into(),
                     assignments: vec![],
                 }),
-                code::BACK_TO_STATE => steps.push(TraceStep {
-                    action: format!("Back to {} (and loops forever)", m.text.trim().trim_end_matches('.')),
-                    assignments: vec![],
-                }),
+                code::BACK_TO_STATE => {
+                    // "1: Back to state: <Change line 8, ... of module M>"
+                    let t = m.text.trim();
+                    let target = t
+                        .split_once(':')
+                        .and_then(|(n, _)| n.trim().parse::<usize>().ok())
+                        .or_else(|| {
+                            t.trim_end_matches('.')
+                                .rsplit(' ')
+                                .next()
+                                .and_then(|n| n.parse::<usize>().ok())
+                        });
+                    // In `-tool` output the number is the state the loop returns to.
+                    let action = match target {
+                        Some(n) if n <= steps.len() => {
+                            format!("Then back to state {} (and round the loop forever)", n)
+                        }
+                        _ => "Then back to an earlier state (and round the loop forever)".to_string(),
+                    };
+                    steps.push(TraceStep {
+                        action,
+                        assignments: vec![],
+                    })
+                }
                 _ => {}
             }
         }
@@ -555,6 +620,44 @@ impl Parsed {
                 trace: self.trace(),
             };
         }
+        if let Some(m) = self.find(code::INITIAL_PROPERTY_VIOLATED) {
+            let state = m
+                .text
+                .lines()
+                .skip(1)
+                .map(|l| l.trim().trim_start_matches("/\\ ").to_string())
+                .filter(|l| !l.is_empty())
+                .collect();
+            return Outcome::InitialProperty { state };
+        }
+        if let Some(m) = self.find(code::ACTION_PROPERTY_VIOLATED) {
+            let name = m
+                .text
+                .trim()
+                .strip_prefix("Action property ")
+                .and_then(|s| s.strip_suffix(" is violated."))
+                .unwrap_or(m.text.trim())
+                .to_string();
+            return Outcome::ActionProperty {
+                name,
+                trace: self.trace(),
+            };
+        }
+        if let Some(m) = self.find(code::ASSERT_FAILED) {
+            let text = m
+                .text
+                .lines()
+                .skip(1)
+                .collect::<Vec<_>>()
+                .join(" ")
+                .trim()
+                .trim_matches('"')
+                .to_string();
+            return Outcome::AssertFailed {
+                text,
+                trace: self.trace(),
+            };
+        }
         if self.has(code::DEADLOCK) {
             return Outcome::Deadlock {
                 trace: self.trace(),
@@ -576,7 +679,7 @@ impl Parsed {
     }
 }
 
-/// "<Next line 5, col 12 to line 5, col 45 of module A>" -> "Next (line 5)"
+/// "<Next line 5, col 12 to line 5, col 45 of module A>" -> "Next (A.tla line 5)"
 fn describe_action(header: &str) -> String {
     let h = header
         .split_once(": ")
@@ -591,7 +694,15 @@ fn describe_action(header: &str) -> String {
     match h.split_once(" line ") {
         Some((name, rest)) => {
             let line = rest.split(',').next().unwrap_or("?");
-            format!("{} (line {})", name, line)
+            let module = rest.rsplit("of module ").next().unwrap_or("").trim();
+            if module.starts_with("LYT_") {
+                // A step of one of the course's hidden reference specs.
+                format!("{} (reference spec)", name)
+            } else if module.is_empty() || !rest.contains("of module ") {
+                format!("{} (line {})", name, line)
+            } else {
+                format!("{} ({}.tla line {})", name, module, line)
+            }
         }
         None => h.to_string(),
     }
@@ -635,10 +746,24 @@ mod tests {
             Outcome::Invariant { name, trace } => {
                 assert_eq!(name, "Inv");
                 assert_eq!(trace.len(), 2);
-                assert_eq!(trace[1].action, "Next (line 5)");
+                assert_eq!(trace[1].action, "Next (A.tla line 5)");
                 assert_eq!(trace[1].assignments, vec!["x = 1".to_string()]);
             }
             o => panic!("unexpected {:?}", o),
+        }
+    }
+
+    #[test]
+    fn parses_action_property_and_assert() {
+        let out = "@!@!@STARTMSG 2112:1 @!@!@\nAction property ActProp is violated.\n@!@!@ENDMSG 2112 @!@!@\n";
+        match parse(out).outcome(false) {
+            Outcome::ActionProperty { name, .. } => assert_eq!(name, "ActProp"),
+            o => panic!("{:?}", o),
+        }
+        let out = "@!@!@STARTMSG 2132:1 @!@!@\nThe first argument of Assert evaluated to FALSE; the second argument was:\n\"Failure of assertion at line 7, column 10.\"\n@!@!@ENDMSG 2132 @!@!@\n";
+        match parse(out).outcome(false) {
+            Outcome::AssertFailed { text, .. } => assert_eq!(text, "Failure of assertion at line 7, column 10."),
+            o => panic!("{:?}", o),
         }
     }
 

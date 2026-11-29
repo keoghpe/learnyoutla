@@ -1,0 +1,92 @@
+title = "An unreliable network"
+part = "Part 5 · Capstone"
+module = "Network"
+
+[[model]]
+name = "Safe, with no deadlock, while the network loses, duplicates and reorders"
+spec = "LYT_NetChecks"
+cfg = """
+CONSTANT Input <- LYT_Input
+SPECIFICATION Spec
+INVARIANT TypeOK
+INVARIANT LYT_Safety
+"""
+expect = "ok"
+message = "In the last state, the receiver has delivered something out of order, twice, or wrongly. Or, if it's a deadlock, did you add Done?"
+
+[[model]]
+name = "The network can lose messages"
+spec = "LYT_NetChecks"
+cfg = """
+CONSTANT Input <- LYT_Input
+SPECIFICATION Spec
+PROPERTY LYT_NeverLoses
+"""
+expect = "action:LYT_NeverLoses"
+message = "No step ever removes a message from msgs. Lose(m) should."
+
+[[model]]
+name = "Delivery can complete"
+spec = "LYT_NetChecks"
+cfg = """
+CONSTANT Input <- LYT_Input
+SPECIFICATION Spec
+INVARIANT LYT_NotDelivered
+"""
+expect = "invariant:LYT_NotDelivered"
+message = "TLC never reaches a state where output = Input."
+
+[[model]]
+name = "Your Safety holds for your protocol"
+spec = "LYT_NetChecks"
+cfg = """
+CONSTANT Input <- LYT_Input
+SPECIFICATION Spec
+INVARIANT Safety
+"""
+expect = "ok"
+
+[[model]]
+name = "Safety catches a receiver that delivers duplicates"
+spec = "LYT_EagerReceiver"
+cfg = """
+CONSTANT Input <- LYT_Input
+INIT Init
+NEXT Next
+INVARIANT Safety
+"""
+check_deadlock = false
+expect = "invariant:Safety"
+message = "Safety should say that output is always a prefix of Input: the first Len(output) values of Input, in order."
+
+[[model]]
+name = "Without fairness, delivery isn't guaranteed"
+spec = "LYT_NetChecks"
+cfg = """
+CONSTANT Input <- LYT_Input
+SPECIFICATION Spec
+PROPERTY Delivered
+"""
+expect = "violation"
+message = "Delivered should say that eventually output = Input."
+
+[[model]]
+name = "With FairSpec, everything is eventually delivered"
+spec = "LYT_NetChecks"
+cfg = """
+CONSTANT Input <- LYT_Input
+SPECIFICATION FairSpec
+PROPERTY Delivered
+"""
+expect = "ok"
+message = "Look at the loop in the trace. Which step keeps being possible, on and off, but never happens? Weak fairness isn't enough for a message that keeps getting lost."
+
+[[model]]
+name = "With FairSpec, a different input is delivered too"
+spec = "LYT_NetChecks"
+cfg = """
+CONSTANT Input <- LYT_Short
+SPECIFICATION FairSpec
+PROPERTY Delivered
+"""
+expect = "ok"

@@ -19,7 +19,10 @@ Usage: learnyoutla [command]
   (no command)        show the challenge list and your progress
   print               print the current challenge (and create its starter files)
   verify [dir]        check your solution to the current challenge
-  run [dir] [-- ...]  run TLC on your spec yourself (extra args go to TLC)
+  run [dir|file.tla] [-- ...]
+                      run TLC on your spec yourself (extra args go to TLC)
+  translate [dir|file.tla]
+                      translate the PlusCal in your spec to TLA+, in place
   hint                reveal the next hint for the current challenge
   solution            show the reference solution (after you pass)
   next                move on to the next unfinished challenge
@@ -44,6 +47,7 @@ fn main() -> ExitCode {
         Some("print") | Some("current") => cmd_print(),
         Some("verify") | Some("check") => cmd_verify(rest.first().map(PathBuf::from)),
         Some("run") => cmd_run(rest),
+        Some("translate") => cmd_translate(rest.first().map(PathBuf::from)),
         Some("hint") => cmd_hint(),
         Some("solution") => cmd_solution(flag("--force")),
         Some("next") => cmd_next(),
@@ -123,6 +127,31 @@ fn learner_dir(ch: &Challenge, explicit: Option<PathBuf>) -> Result<PathBuf, Str
 }
 
 /// Creates `./<id>/` with the starter files, never overwriting anything.
+/// For `run` and `translate`: the folder and module to work on. The optional
+/// argument may be a folder, or a `.tla` file (in the current directory or
+/// in the challenge folder), which picks that module instead of the
+/// challenge's main one.
+fn target_module(ch: &Challenge, explicit: Option<PathBuf>) -> Result<(PathBuf, String), String> {
+    if let Some(p) = &explicit {
+        if p.extension().map(|e| e == "tla").unwrap_or(false) {
+            let module = p
+                .file_stem()
+                .map(|s| s.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let dir = if p.exists() {
+                p.parent()
+                    .filter(|d| !d.as_os_str().is_empty())
+                    .map(Path::to_path_buf)
+                    .unwrap_or_else(|| PathBuf::from("."))
+            } else {
+                learner_dir(ch, None)?
+            };
+            return Ok((dir, module));
+        }
+    }
+    Ok((learner_dir(ch, explicit)?, ch.meta.module.clone()))
+}
+
 fn scaffold(ch: &Challenge) -> Result<(PathBuf, Vec<String>), String> {
     let dir = learner_dir(ch, None)?;
     let mut created = Vec::new();
@@ -318,8 +347,8 @@ fn cmd_run(args: &[String]) -> CmdResult {
     let all = challenges::all();
     let p = Progress::load();
     let ch = current(&all, &p);
-    let dir = learner_dir(ch, ours.first().map(PathBuf::from))?;
-    let module = &ch.meta.module;
+    let (dir, module) = target_module(ch, ours.first().map(PathBuf::from))?;
+    let module = &module;
     let file = dir.join(format!("{}.tla", module));
     if !file.exists() {
         return Err(format!(
@@ -342,6 +371,17 @@ fn cmd_run(args: &[String]) -> CmdResult {
                 .map_err(|e| format!("couldn't copy {}: {}", p.display(), e))?;
         }
     }
+    let tla_name = format!("{}.tla", module);
+    let src = std::fs::read_to_string(tmp.path().join(&tla_name)).unwrap_or_default();
+    if tlc::has_pluscal(&src) {
+        if let Err(why) = tlc::translate_pluscal(&tools, tmp.path(), &tla_name)? {
+            return Err(format!("the PlusCal translator couldn't translate {}:\n{}", tla_name, why));
+        }
+        eprintln!(
+            "{}",
+            ui::dim("(translated your PlusCal first; `learnyoutla translate` writes the translation into your file)")
+        );
+    }
     let cfg_name = format!("{}.cfg", module);
     if !dir.join(&cfg_name).exists() {
         util::write_file(&tmp.path().join(&cfg_name), "")?;
@@ -363,6 +403,47 @@ fn cmd_run(args: &[String]) -> CmdResult {
         extra,
     )?;
     Ok(ok)
+}
+
+/// `learnyoutla translate`: run the PlusCal translator on the learner's own
+/// file, so they can read the TLA+ it produces.
+fn cmd_translate(explicit: Option<PathBuf>) -> CmdResult {
+    let all = challenges::all();
+    let p = Progress::load();
+    let ch = current(&all, &p);
+    let (dir, module) = target_module(ch, explicit)?;
+    let name = format!("{}.tla", module);
+    let file = dir.join(&name);
+    let src = std::fs::read_to_string(&file)
+        .map_err(|_| format!("{} doesn't exist yet. Run `learnyoutla print` first.", util::pretty_path(&file)))?;
+    if !tlc::has_pluscal(&src) {
+        return Err(format!(
+            "{} has no PlusCal algorithm in it (look for `(*--algorithm`).",
+            util::pretty_path(&file)
+        ));
+    }
+    let tools = tlc::tools()?;
+    match tlc::translate_pluscal(&tools, &dir, &name)? {
+        Ok(()) => {
+            println!(
+                "  {} Translated. The TLA+ is between the BEGIN TRANSLATION and END TRANSLATION lines in {}.",
+                ui::green(ui::PASS),
+                util::pretty_path(&file)
+            );
+            println!(
+                "{}",
+                ui::dim("    Edit the algorithm, not the translation: it's regenerated every time.")
+            );
+            Ok(true)
+        }
+        Err(why) => {
+            println!("  {} The PlusCal translator couldn't translate {}:", ui::red(ui::FAIL), name);
+            for l in why.lines() {
+                println!("    {}", l);
+            }
+            Ok(false)
+        }
+    }
 }
 
 fn cmd_hint() -> CmdResult {

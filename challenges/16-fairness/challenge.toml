@@ -1,0 +1,49 @@
+title = "Fairness"
+part = "Part 4 · Liveness"
+module = "Fair"
+
+[[model]]
+name = "Without fairness, b might never finish"
+cfg = """
+SPECIFICATION Spec
+PROPERTY BFinishes
+"""
+expect = "violation"
+message = "BFinishes should say that bDone is eventually TRUE. Spec has no fairness, so TLC can find a behavior that just stutters."
+
+[[model]]
+name = "Without fairness, a might hold the lock forever"
+cfg = """
+SPECIFICATION Spec
+PROPERTY ALetsGo
+"""
+expect = "violation"
+message = "ALetsGo should say that whenever a holds the lock, it eventually doesn't."
+
+[[model]]
+name = "With weak fairness on every action, a always lets go"
+cfg = """
+SPECIFICATION WeakSpec
+PROPERTY ALetsGo
+"""
+expect = "ok"
+message = "WeakSpec should be Spec plus WF_vars(...) for each of the four actions."
+
+[[model]]
+name = "With weak fairness, b can still be starved"
+cfg = """
+SPECIFICATION WeakSpec
+PROPERTY BFinishes
+"""
+expect = "violation"
+message = "Weak fairness only helps an action that stays enabled. Did you use SF somewhere in WeakSpec? Use only WF there."
+
+[[model]]
+name = "With strong fairness, b always finishes"
+cfg = """
+SPECIFICATION StrongSpec
+PROPERTY BFinishes
+PROPERTY ALetsGo
+"""
+expect = "ok"
+message = "AcquireB keeps getting disabled, every time a takes the lock. Which kind of fairness still forces it to happen? And does a still need to let go?"

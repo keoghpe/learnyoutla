@@ -1,0 +1,82 @@
+title = "Break the spec: mutual exclusion"
+part = "Part 2 · State machines"
+module = "MutexProps"
+
+[[model]]
+name = "Your properties hold for Peterson's algorithm (correct)"
+spec = "LYT_Peterson"
+cfg = """
+CONSTANT Procs = {p1, p2}
+INIT Init
+NEXT Next
+INVARIANT TypeOK
+INVARIANT MutualExclusion
+"""
+check_deadlock = false
+expect = "ok"
+message = "Peterson's algorithm is correct, so your properties are too strict. The last state above is fine."
+
+[[model]]
+name = "Your properties hold for an atomic test-and-set lock with 3 processes (correct)"
+spec = "LYT_TestAndSet"
+cfg = """
+CONSTANT Procs = {p1, p2, p3}
+INIT Init
+NEXT Next
+INVARIANT TypeOK
+INVARIANT MutualExclusion
+"""
+check_deadlock = false
+expect = "ok"
+message = "This lock is correct, so your properties are too strict. The last state above is fine."
+
+[[model]]
+name = "MutualExclusion catches check-then-set"
+spec = "LYT_CheckThenSet"
+cfg = """
+CONSTANT Procs = {p1, p2}
+INIT Init
+NEXT Next
+INVARIANT MutualExclusion
+"""
+check_deadlock = false
+expect = "invariant:MutualExclusion"
+message = "Both processes can see the other's flag down, then both enter. MutualExclusion should fail when two processes are in \"cs\"."
+
+[[model]]
+name = "MutualExclusion catches a selfish Peterson's algorithm"
+spec = "LYT_SelfishPeterson"
+cfg = """
+CONSTANT Procs = {p1, p2}
+INIT Init
+NEXT Next
+INVARIANT MutualExclusion
+"""
+check_deadlock = false
+expect = "invariant:MutualExclusion"
+
+[[model]]
+name = "MutualExclusion catches a lock that lets 2 of 3 processes in"
+spec = "LYT_TwoAtATime"
+cfg = """
+CONSTANT Procs = {p1, p2, p3}
+INIT Init
+NEXT Next
+INVARIANT MutualExclusion
+"""
+check_deadlock = false
+expect = "invariant:MutualExclusion"
+message = "With three processes, any two of them being in \"cs\" at once is a violation. Quantify over all pairs."
+
+[[model]]
+name = "TypeOK catches a process in an unknown state"
+spec = "LYT_Typo"
+cfg = """
+CONSTANT Procs = {p1, p2}
+INIT Init
+NEXT Next
+INVARIANT TypeOK
+"""
+check_deadlock = false
+expect = "invariant:TypeOK"
+message = "This lock sends processes to \"critical\". TypeOK should only allow \"idle\", \"waiting\" and \"cs\"."

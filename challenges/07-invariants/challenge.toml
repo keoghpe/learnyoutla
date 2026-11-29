@@ -1,0 +1,78 @@
+title = "Invariants and TypeOK"
+part = "Part 2 · State machines"
+module = "Traffic"
+
+[[model]]
+name = "Your lights satisfy TypeOK and Safe, in exactly 6 states"
+cfg = """
+INIT Init
+NEXT Next
+INVARIANT TypeOK
+INVARIANT Safe
+"""
+expect = "ok"
+states = 6
+
+[[model]]
+name = "Every step your lights take follows the rules"
+spec = "LYT_TrafficFwd"
+cfg = """
+SPECIFICATION Spec
+PROPERTY RefSpec
+"""
+expect = "ok"
+message = "Check each action's guard against the rules in the README."
+
+[[model]]
+name = "Your lights can take every step the rules allow"
+spec = "LYT_TrafficRef"
+cfg = """
+SPECIFICATION Spec
+PROPERTY LearnerSpec
+"""
+expect = "ok"
+message = "The behavior above follows the README's rules, but your spec doesn't allow its last step (or its first state)."
+
+[[model]]
+name = "Your invariants hold for correct traffic lights"
+spec = "LYT_TrafficRef"
+cfg = """
+INIT Init
+NEXT Next
+INVARIANT TypeOK
+INVARIANT Safe
+"""
+expect = "ok"
+message = "Your TypeOK or Safe is too strict: it rejects a state that correct lights reach."
+
+[[model]]
+name = "Safe catches lights that can both be green"
+spec = "LYT_BothGreen"
+cfg = """
+INIT Init
+NEXT Next
+INVARIANT Safe
+"""
+expect = "invariant:Safe"
+
+[[model]]
+name = "Safe catches a yellow light with a green one"
+spec = "LYT_YellowGreen"
+cfg = """
+INIT Init
+NEXT Next
+INVARIANT Safe
+"""
+expect = "invariant:Safe"
+message = "Cars are still crossing on yellow. Safe should require that at least one light is red."
+
+[[model]]
+name = "TypeOK catches a light with an impossible color"
+spec = "LYT_Flashing"
+cfg = """
+INIT Init
+NEXT Next
+INVARIANT TypeOK
+"""
+expect = "invariant:TypeOK"
+message = "This broken light becomes \"flashing\". TypeOK should only allow \"green\", \"yellow\" and \"red\"."

@@ -67,7 +67,8 @@ learnyoutla next      # move on
 | `learnyoutla` | List challenges and progress |
 | `print` | Show the current challenge and create its starter files |
 | `verify [dir]` | Grade your solution |
-| `run [dir] [-- tlc args]` | Run TLC on your spec yourself, for experimenting |
+| `run [dir\|file.tla] [-- tlc args]` | Run TLC on your spec yourself, for experimenting |
+| `translate [dir\|file.tla]` | Translate the PlusCal algorithm in your spec, so you can read the TLA+ |
 | `hint` | Reveal the next of up to three progressively specific hints |
 | `solution` | Show the reference solution (after you pass, or with `--force`) |
 | `next` / `select <n>` | Move to the next challenge, or jump to one |
@@ -87,7 +88,8 @@ adds syntax highlighting and inline parse errors.
 | **4 · Liveness** | Temporal operators · Fairness · *Break the spec:* deadlock, livelock, starvation |
 | **5 · Capstone** | Modeling an unreliable network · Two-phase commit with crashes · Simplified Raft log replication |
 
-Challenges 1–3 are available now. The rest are in progress; see [CURRICULUM.md](CURRICULUM.md).
+All 20 challenges are available. See [CURRICULUM.md](CURRICULUM.md) for what
+each one covers.
 
 ## How grading works
 
@@ -100,8 +102,14 @@ machine-readable (`-tool`) output. There are three kinds of check:
 - **Model checks** run TLC on a spec and expect a particular outcome: no
   errors (optionally with an exact state count), a specific invariant
   violation, a deadlock, or a temporal property violation.
-- **Break-the-spec** checks run *your* invariant against hidden buggy specs.
-  It must catch every bug and still pass on the correct spec.
+- **Break-the-spec** checks run *your* invariants and temporal properties
+  against hidden buggy specs. They must catch every bug and still pass on the
+  correct spec.
+- **Refinement** checks compare your spec with a hidden reference, in both
+  directions, so every step you allow is legal and every legal step is
+  allowed.
+
+PlusCal algorithms are translated automatically before grading.
 
 ## Contributing
 

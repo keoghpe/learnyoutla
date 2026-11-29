@@ -1,0 +1,40 @@
+title = "PlusCal: algorithms that translate to TLA+"
+part = "Part 3 · PlusCal"
+module = "Euclid"
+expr_cfg = """
+CONSTANT N = 1
+SPECIFICATION Spec
+"""
+
+[[expr]]
+expr = "GCD(12, 18)"
+equals = "6"
+
+[[expr]]
+expr = "<<GCD(7, 5), GCD(4, 4), GCD(1, 9), GCD(9, 1), GCD(10, 4)>>"
+equals = "<<1, 4, 1, 1, 2>>"
+message = "Values are for (7, 5), (4, 4), (1, 9), (9, 1) and (10, 4)."
+
+[[model]]
+name = "Euclid's algorithm computes the GCD for every x, y in 1..6 (190 states)"
+cfg = """
+CONSTANT N = 6
+SPECIFICATION Spec
+INVARIANT PartialCorrectness
+"""
+expect = "ok"
+states = 190
+message = "Use the labels Loop and Check, and subtract the smaller of u and v from the larger each time round the loop."
+
+[[model]]
+name = "PartialCorrectness catches an algorithm that finishes with the wrong answer"
+spec = "LYT_WrongAnswer"
+cfg = """
+CONSTANT N = 3
+INIT Init
+NEXT Next
+INVARIANT PartialCorrectness
+"""
+check_deadlock = false
+expect = "invariant:PartialCorrectness"
+message = "Once pc is \"Done\", u must be GCD(x, y). Is your PartialCorrectness still TRUE?"

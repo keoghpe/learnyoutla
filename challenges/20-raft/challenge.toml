@@ -1,0 +1,186 @@
+title = "Raft log replication (simplified)"
+part = "Part 5 · Capstone"
+module = "Raft"
+
+[[model]]
+name = "Your Raft is safe with 3 servers, terms up to 3"
+spec = "LYT_RaftChecks"
+cfg = """
+CONSTANTS
+  Servers = {s1, s2, s3}
+  MaxTerm = 3
+  MaxLogLen = 2
+INIT Init
+NEXT Next
+INVARIANT TypeOK
+INVARIANT LYT_ElectionSafety
+INVARIANT LYT_LogMatching
+INVARIANT LYT_CommittedAgree
+"""
+check_deadlock = false
+expect = "ok"
+message = "Follow the trace to the step where things go wrong. Which of LogOk, the consistency check or the commit rule should have stopped it?"
+
+[[model]]
+name = "Your Raft is still safe with terms up to 4"
+spec = "LYT_RaftChecks"
+cfg = """
+CONSTANTS
+  Servers = {s1, s2, s3}
+  MaxTerm = 4
+  MaxLogLen = 2
+INIT Init
+NEXT Next
+INVARIANT LYT_CommittedAgree
+"""
+check_deadlock = false
+timeout_secs = 240
+expect = "ok"
+message = "This is the famous \"Figure 8\" scenario from the Raft paper: an old entry reaches a majority, is committed, and is then overwritten. Counting replicas isn't enough for entries from earlier terms."
+
+[[model]]
+name = "A leader can be elected"
+spec = "LYT_RaftChecks"
+cfg = """
+CONSTANTS
+  Servers = {s1, s2, s3}
+  MaxTerm = 3
+  MaxLogLen = 2
+INIT Init
+NEXT Next
+INVARIANT LYT_NoLeader
+"""
+check_deadlock = false
+expect = "invariant:LYT_NoLeader"
+
+[[model]]
+name = "Entries can be committed"
+spec = "LYT_RaftChecks"
+cfg = """
+CONSTANTS
+  Servers = {s1, s2, s3}
+  MaxTerm = 3
+  MaxLogLen = 2
+INIT Init
+NEXT Next
+INVARIANT LYT_NothingCommitted
+"""
+check_deadlock = false
+expect = "invariant:LYT_NothingCommitted"
+message = "Nothing ever gets committed. Is your LogOk or consistency check too strict?"
+
+[[model]]
+name = "A new leader can be elected in a later term"
+spec = "LYT_RaftChecks"
+cfg = """
+CONSTANTS
+  Servers = {s1, s2, s3}
+  MaxTerm = 3
+  MaxLogLen = 2
+INIT Init
+NEXT Next
+INVARIANT LYT_NoSecondLeader
+"""
+check_deadlock = false
+expect = "invariant:LYT_NoSecondLeader"
+
+[[model]]
+name = "A leader can overwrite a follower's conflicting entries"
+spec = "LYT_RaftChecks"
+cfg = """
+CONSTANTS
+  Servers = {s1, s2, s3}
+  MaxTerm = 3
+  MaxLogLen = 2
+INIT Init
+NEXT Next
+PROPERTY LYT_NeverOverwrites
+"""
+check_deadlock = false
+expect = "action:LYT_NeverOverwrites"
+message = "Followers never replace an entry. When a follower's entry at i conflicts with the leader's, AppendEntry should replace it."
+
+[[model]]
+name = "Your properties hold for a correct Raft"
+spec = "LYT_RaftRef"
+cfg = """
+CONSTANTS
+  Servers = {s1, s2, s3}
+  MaxTerm = 3
+  MaxLogLen = 2
+INIT Init
+NEXT Next
+INVARIANT ElectionSafety
+INVARIANT LogMatching
+INVARIANT CommittedAgree
+"""
+check_deadlock = false
+expect = "ok"
+message = "This Raft is correct, so one of your properties is too strict. The last state above is fine."
+
+[[model]]
+name = "ElectionSafety catches a server that votes twice in a term"
+spec = "LYT_DoubleVote"
+cfg = """
+CONSTANTS
+  Servers = {s1, s2, s3}
+  MaxTerm = 3
+  MaxLogLen = 2
+INIT Init
+NEXT Next
+INVARIANT ElectionSafety
+"""
+check_deadlock = false
+timeout_secs = 240
+expect = "invariant:ElectionSafety"
+message = "Two servers can be leader in the same term here. ElectionSafety should be false then."
+
+[[model]]
+name = "LogMatching catches followers that skip the consistency check"
+spec = "LYT_NoConsistencyCheck"
+cfg = """
+CONSTANTS
+  Servers = {s1, s2, s3}
+  MaxTerm = 3
+  MaxLogLen = 2
+INIT Init
+NEXT Next
+INVARIANT LogMatching
+"""
+check_deadlock = false
+timeout_secs = 240
+expect = "invariant:LogMatching"
+message = "Two logs agree at some index but differ before it. LogMatching should be false then."
+
+[[model]]
+name = "CommittedAgree catches voters that ignore how up to date the candidate is"
+spec = "LYT_NoLogCheck"
+cfg = """
+CONSTANTS
+  Servers = {s1, s2, s3}
+  MaxTerm = 3
+  MaxLogLen = 2
+INIT Init
+NEXT Next
+INVARIANT CommittedAgree
+"""
+check_deadlock = false
+timeout_secs = 240
+expect = "invariant:CommittedAgree"
+message = "Two different entries get committed at the same index. CommittedAgree should be false then."
+
+[[model]]
+name = "CommittedAgree catches a leader that commits old entries by counting"
+spec = "LYT_CommitOldTerm"
+cfg = """
+CONSTANTS
+  Servers = {s1, s2, s3}
+  MaxTerm = 4
+  MaxLogLen = 2
+INIT Init
+NEXT Next
+INVARIANT CommittedAgree
+"""
+check_deadlock = false
+timeout_secs = 240
+expect = "invariant:CommittedAgree"

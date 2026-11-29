@@ -1,0 +1,99 @@
+title = "await, either and with: concurrent bank transfers"
+part = "Part 3 · PlusCal"
+module = "Bank"
+
+[[model]]
+name = "Two clerks, two accounts: no overdraft, no money lost, no deadlock"
+spec = "LYT_BankChecks"
+cfg = """
+CONSTANTS
+  Accounts = {alice, bob}
+  Clerks = {c1, c2}
+SPECIFICATION Spec
+INVARIANT LYT_NoOverdraft
+INVARIANT LYT_Conserved
+"""
+expect = "ok"
+message = "Look at the last state of the trace. If it's a deadlock, which locks does each clerk hold, and which is it waiting for?"
+
+[[model]]
+name = "Three clerks, three accounts: still safe, still no deadlock"
+spec = "LYT_BankChecks"
+cfg = """
+CONSTANTS
+  Accounts = {alice, bob, carol}
+  Clerks = {c1, c2, c3}
+SPECIFICATION Spec
+INVARIANT LYT_NoOverdraft
+INVARIANT LYT_Conserved
+"""
+expect = "ok"
+timeout_secs = 180
+
+[[model]]
+name = "Money can actually move"
+spec = "LYT_BankChecks"
+cfg = """
+CONSTANTS
+  Accounts = {alice, bob}
+  Clerks = {c1, c2}
+SPECIFICATION Spec
+INVARIANT LYT_NothingMoves
+"""
+expect = "invariant:LYT_NothingMoves"
+message = "In your bank, no transfer ever changes a balance. A clerk must be able to move money when the balance is enough."
+
+[[model]]
+name = "Every clerk can finish"
+spec = "LYT_BankChecks"
+cfg = """
+CONSTANTS
+  Accounts = {alice, bob}
+  Clerks = {c1, c2}
+SPECIFICATION Spec
+INVARIANT LYT_NeverAllDone
+"""
+expect = "invariant:LYT_NeverAllDone"
+message = "TLC never reaches a state where every clerk is Done."
+
+[[model]]
+name = "Your invariants hold for your own bank"
+cfg = """
+CONSTANTS
+  Accounts = {alice, bob}
+  Clerks = {c1, c2}
+SPECIFICATION Spec
+INVARIANT NoOverdraft
+INVARIANT MoneyConserved
+"""
+expect = "ok"
+
+[[model]]
+name = "NoOverdraft catches a bank that checks, then transfers in a later step"
+spec = "LYT_RacyBank"
+cfg = """
+CONSTANTS
+  Accounts = {alice, bob}
+  Clerks = {c1, c2}
+INIT Init
+NEXT Next
+INVARIANT NoOverdraft
+"""
+check_deadlock = false
+expect = "invariant:NoOverdraft"
+message = "NoOverdraft should be false when any account's balance is below 0."
+
+[[model]]
+name = "MoneyConserved catches a bank where money disappears"
+spec = "LYT_LeakyBank"
+cfg = """
+CONSTANTS
+  Accounts = {alice, bob}
+  Clerks = {c1, c2}
+INIT Init
+NEXT Next
+INVARIANT MoneyConserved
+"""
+check_deadlock = false
+expect = "invariant:MoneyConserved"
+message = "MoneyConserved should say the balances always add up to Start * Cardinality(Accounts). SumOver helps."

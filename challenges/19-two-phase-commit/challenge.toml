@@ -1,0 +1,125 @@
+title = "Two-phase commit"
+part = "Part 5 · Capstone"
+module = "TwoPhase"
+
+[[model]]
+name = "TypeOK and Consistent hold, with 3 RMs"
+spec = "LYT_TPChecks"
+cfg = """
+CONSTANT RM = {r1, r2, r3}
+SPECIFICATION Spec
+INVARIANT TypeOK
+INVARIANT LYT_Consistent
+"""
+check_deadlock = false
+expect = "ok"
+message = "In the last state, one RM has committed and another has aborted."
+
+[[model]]
+name = "Two-phase commit implements the abstract transaction commit spec"
+spec = "LYT_TPChecks"
+cfg = """
+CONSTANT RM = {r1, r2, r3}
+SPECIFICATION Spec
+PROPERTY LYT_TCSpec
+"""
+expect = "ok"
+message = "The last step changes rmState in a way the abstract spec doesn't allow. For example: an RM commits before every RM has prepared, or aborts after another has committed."
+
+[[model]]
+name = "Every RM can commit"
+spec = "LYT_TPChecks"
+cfg = """
+CONSTANT RM = {r1, r2, r3}
+SPECIFICATION Spec
+INVARIANT LYT_NeverAllCommit
+"""
+check_deadlock = false
+expect = "invariant:LYT_NeverAllCommit"
+message = "TLC never reaches a state where all RMs are committed."
+
+[[model]]
+name = "Every RM can abort"
+spec = "LYT_TPChecks"
+cfg = """
+CONSTANT RM = {r1, r2, r3}
+SPECIFICATION Spec
+INVARIANT LYT_NeverAllAbort
+"""
+check_deadlock = false
+expect = "invariant:LYT_NeverAllAbort"
+message = "TLC never reaches a state where all RMs are aborted."
+
+[[model]]
+name = "Consistent catches a TM that commits too early"
+spec = "LYT_HastyTM"
+cfg = """
+CONSTANT RM = {r1, r2, r3}
+INIT Init
+NEXT Next
+INVARIANT Consistent
+"""
+check_deadlock = false
+expect = "invariant:Consistent"
+message = "Consistent should be false when one RM is committed and another is aborted."
+
+[[model]]
+name = "Without crashes, every RM eventually decides"
+spec = "LYT_TPChecks"
+cfg = """
+CONSTANT RM = {r1, r2, r3}
+SPECIFICATION FairSpec
+PROPERTY AllDecide
+"""
+check_deadlock = false
+expect = "ok"
+message = "Look at the loop or stutter at the end of the trace. Which action is possible but never happens? Give it weak fairness."
+
+[[model]]
+name = "AllDecide isn't trivially true"
+spec = "LYT_TPChecks"
+cfg = """
+CONSTANT RM = {r1, r2, r3}
+SPECIFICATION Spec
+PROPERTY AllDecide
+"""
+check_deadlock = false
+expect = "violation"
+message = "Without fairness, nothing has to happen, so AllDecide should be violated. It should say that eventually every RM is committed or aborted."
+
+[[model]]
+name = "The TM can crash"
+spec = "LYT_TPChecks"
+cfg = """
+CONSTANT RM = {r1, r2, r3}
+SPECIFICATION CrashSpec
+INVARIANT LYT_NeverCrashes
+"""
+check_deadlock = false
+expect = "invariant:LYT_NeverCrashes"
+message = "CrashSpec should allow TMCrash steps, which set tmState to \"crashed\"."
+
+[[model]]
+name = "A crash can't make the RMs inconsistent"
+spec = "LYT_TPChecks"
+cfg = """
+CONSTANT RM = {r1, r2, r3}
+SPECIFICATION CrashSpec
+INVARIANT TypeOK
+INVARIANT LYT_Consistent
+PROPERTY LYT_TCSpec
+"""
+check_deadlock = false
+expect = "ok"
+
+[[model]]
+name = "But a crash can block the RMs forever"
+spec = "LYT_TPChecks"
+cfg = """
+CONSTANT RM = {r1, r2, r3}
+SPECIFICATION CrashFairSpec
+PROPERTY AllDecide
+"""
+check_deadlock = false
+expect = "violation"
+message = "CrashFairSpec should be CrashSpec with the same fairness as FairSpec. Then TLC finds a behavior where the RMs wait forever."
