@@ -32,7 +32,7 @@ If you don't have it, install [Adoptium Temurin](https://adoptium.net) or run
 `brew install openjdk`.
 
 ```bash
-cargo install --locked --git <this repository> learnyoutla
+cargo install --locked --git https://github.com/keoghpe/learnyoutla learnyoutla
 ```
 
 Or from a clone: `cargo install --locked --path .`
