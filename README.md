@@ -32,10 +32,11 @@ If you don't have it, install [Adoptium Temurin](https://adoptium.net) or run
 `brew install openjdk`.
 
 ```bash
-cargo install --locked --git https://github.com/keoghpe/learnyoutla learnyoutla
+cargo install --locked learnyoutla
 ```
 
-Or from a clone: `cargo install --locked --path .`
+Or the latest from GitHub: `cargo install --locked --git https://github.com/keoghpe/learnyoutla`,
+or from a clone: `cargo install --locked --path .`
 
 Keep `--locked`. It makes cargo use the dependency versions in `Cargo.lock`,
 which build on Rust 1.80+. Without it, cargo picks the newest versions, and
