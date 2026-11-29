@@ -9,7 +9,7 @@ repository = "https://github.com/keoghpe/learnyoutla"
 readme = "README.md"
 keywords = ["tla", "tlaplus", "formal-methods", "workshop", "learning"]
 categories = ["command-line-utilities", "development-tools"]
-include = ["src/**", "challenges/**", "build.rs", "README.md", "LICENSE", "CONTRIBUTING.md"]
+include = ["src/**", "challenges/**", "tests/**", "build.rs", "README.md", "LICENSE", "CONTRIBUTING.md"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
